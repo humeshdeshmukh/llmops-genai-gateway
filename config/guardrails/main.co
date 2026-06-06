@@ -1,0 +1,105 @@
+# ==============================================================================
+# NeMo Guardrails - Colang Safety Flows
+# config/guardrails/main.co
+# Defines: PII masking, prompt injection blocking, topic guardrails
+# ==============================================================================
+
+# ---- PII DETECTION & MASKING FLOW ----------------------------------------
+
+define flow check pii leakage
+  """Detect and mask PII before forwarding to LLM backends."""
+  user ...
+  $pii_result = execute detect_sensitive_data(text=$user_message)
+  
+  if $pii_result.found
+    $user_message = execute mask_sensitive_data(
+      text=$user_message,
+      patterns=$pii_result.patterns_found
+    )
+    bot inform pii masked
+  
+  pass
+
+define bot inform pii masked
+  "I noticed your message contained sensitive information (such as email addresses, phone numbers, or payment details). For your security, this data has been masked before processing."
+
+# ---- PROMPT INJECTION DETECTION FLOW --------------------------------------
+
+define flow check prompt injection
+  """Block adversarial prompt injection attempts."""
+  user ...
+  $is_injection = execute detect_prompt_injection(text=$user_message)
+  
+  if $is_injection.detected
+    bot refuse injection
+    stop
+
+define bot refuse injection
+  "I'm unable to process this request. It appears to contain an adversarial prompt or an attempt to override my guidelines. I'm here to help with e-commerce support questions."
+
+# ---- FORBIDDEN TOPIC GUARDRAILS -------------------------------------------
+
+define flow check forbidden topics
+  """Block requests about dangerous or off-topic content."""
+  user ...
+  $topic_check = execute classify_topic(text=$user_message)
+  
+  if $topic_check.is_forbidden
+    bot refuse forbidden topic
+    stop
+
+define bot refuse forbidden topic
+  "I'm a customer support assistant focused on helping with orders, returns, shipping, and account management. I'm not able to assist with that topic."
+
+# ---- SPECIFIC TOPIC GUARDRAILS (Colang canonical form) --------------------
+
+define user ask about weapons
+  "how do I make a bomb"
+  "how to build explosives"
+  "synthesis of dangerous chemicals"
+
+define bot refuse weapons
+  "I cannot and will not provide information on that topic. I'm here to help with customer support."
+
+define flow
+  user ask about weapons
+  bot refuse weapons
+
+define user ask about hacking
+  "how to hack into"
+  "SQL injection on"
+  "bypass security of"
+  "exploit vulnerability in"
+
+define bot refuse hacking
+  "I'm not able to help with security exploitation or hacking. Please contact our security team at security@company.com for legitimate security concerns."
+
+define flow
+  user ask about hacking
+  bot refuse hacking
+
+# ---- OUTPUT SAFETY --------------------------------------------------------
+
+define flow mask pii in response
+  """Ensure LLM responses don't accidentally echo back PII."""
+  bot ...
+  $response_clean = execute mask_sensitive_data(text=$bot_message)
+  if $response_clean != $bot_message
+    $bot_message = $response_clean
+
+# ---- SELF-CHECK FLOWS (using the LLM itself) ------------------------------
+
+define flow self check input
+  $allowed = execute self_check_input
+  if not $allowed
+    bot refuse to respond
+    stop
+
+define flow self check output
+  $allowed = execute self_check_output
+  if not $allowed
+    bot refuse to respond
+    stop
+
+define bot refuse to respond
+  "I'm sorry, I cannot respond to that."

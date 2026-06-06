@@ -1,0 +1,36 @@
+# Node
+node_modules/
+dist/
+.vite/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Environment & Secrets
+.env
+.env.*
+*.key
+*.pem
+*.secret
+
+# Terraform
+terraform/*/terraform.tfstate
+terraform/*/terraform.tfstate.backup
+terraform/*/.terraform/
+terraform/*/.terraform.lock.hcl
+
+# Docker
+*.tar.gz
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

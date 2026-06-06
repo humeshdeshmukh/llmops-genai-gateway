@@ -1,0 +1,23 @@
+# ==============================================================================
+# LLMOps GenAI Gateway - FastAPI Backend
+# ==============================================================================
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ ./src/
+
+EXPOSE 8000
+ENV PYTHONPATH=/app
+
+HEALTHCHECK --interval=10s --timeout=5s --retries=5 \
+  CMD curl -sf http://localhost:8000/health || exit 1
+
+CMD ["python", "src/gateway_api.py"]

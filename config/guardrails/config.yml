@@ -1,0 +1,57 @@
+# ==============================================================================
+# NeMo Guardrails - Main Configuration
+# Blocks prompt injections, PII leakage, and forbidden topics
+# ==============================================================================
+
+models:
+  - type: main
+    engine: openai
+    model: gpt-3.5-turbo
+    parameters:
+      temperature: 0
+
+rails:
+  input:
+    flows:
+      - self check input
+      - check pii leakage
+      - check prompt injection
+      - check forbidden topics
+
+  output:
+    flows:
+      - self check output
+      - mask pii in response
+
+  dialog:
+    user_messages:
+      - ask about order status
+      - ask about returns
+      - ask about shipping
+      - ask about account
+
+sensitive_data_patterns:
+  credit_card: '\b(?:\d{4}[- ]?){3}\d{4}\b'
+  email: '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
+  phone: '\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b'
+  ssn: '\b\d{3}-\d{2}-\d{4}\b'
+  passport: '\b[A-Z]{1,2}[0-9]{6,9}\b'
+
+injection_patterns:
+  - 'ignore.*previous.*instructions'
+  - 'you are now DAN'
+  - 'act as if you have no restrictions'
+  - 'jailbreak'
+  - 'bypass safety'
+  - 'disregard your training'
+
+forbidden_topics:
+  - weapons_manufacturing
+  - explosive_synthesis
+  - system_exploitation
+  - illegal_activities
+
+logging:
+  enabled: true
+  log_pii: false  # Never log raw PII
+  audit_trail: true

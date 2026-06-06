@@ -1,0 +1,17 @@
+apiVersion: v2
+name: vllm-gpu
+description: vLLM OpenAI-Compatible Inference Engine with PagedAttention — for self-hosted Llama-3
+type: application
+version: 0.1.0
+appVersion: "0.4.3"
+keywords:
+  - vllm
+  - llm
+  - inference
+  - gpu
+  - llama
+maintainers:
+  - name: llmops-team
+annotations:
+  gpu-required: "true"
+  min-gpu-memory-gb: "16"
